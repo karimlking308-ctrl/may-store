@@ -14,24 +14,35 @@ import {
   ChevronRight, 
   ChevronLeft,
   Search,
-  AlertCircle
+  AlertCircle,
+  Star,
+  Send
 } from 'lucide-react';
 import { Order, TrackingStep } from '../types';
+import { LocalDatabase } from '../db/localDb';
 
 interface BuyerOrderHistoryProps {
   language: 'ar' | 'fr';
   orders: Order[];
   onOpenChat: (storeId: string) => void;
+  onRefresh?: () => void;
 }
 
 export default function BuyerOrderHistory({
   language,
   orders,
-  onOpenChat
+  onOpenChat,
+  onRefresh
 }: BuyerOrderHistoryProps) {
   const isRtl = language === 'ar';
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  
+  // Rating states
+  const [rating, setRating] = useState<number>(0);
+  const [hoverRating, setHoverRating] = useState<number>(0);
+  const [comment, setComment] = useState<string>('');
+  const [isSubmittingRating, setIsSubmittingRating] = useState(false);
 
   // Local translations for high fidelity
   const t = {
@@ -85,7 +96,53 @@ export default function BuyerOrderHistory({
     descPending: isRtl ? 'تم استلام طلبك بنجاح وهو قيد المراجعة' : 'Commande reçue et en attente de validation',
     descConfirmed: isRtl ? 'تم تأكيد طلبك وتحضيره للشحن' : 'Votre commande est confirmée et en préparation',
     descShipped: isRtl ? 'الطلب مع شركة التوصيل في الطريق إليك' : 'Colis expédié et pris en charge par le transporteur',
-    descDelivered: isRtl ? 'تم تسليم الشحنة بنجاح، شكرا لثقتكم' : 'Colis livré avec succès à votre adresse'
+    descDelivered: isRtl ? 'تم تسليم الشحنة بنجاح، شكرا لثقتكم' : 'Colis livré avec succès à votre adresse',
+
+    // Delivery Rating UI
+    deliveryRatingTitle: isRtl ? 'تقييم تجربة التوصيل' : 'Évaluation de la livraison',
+    deliveryRatingSub: isRtl 
+      ? 'ساعدنا في تحسين الجودة من خلال تقييم سرعة ودقة الموزع' 
+      : 'Aidez-nous à améliorer la qualité en évaluant la rapidité et la précision du livreur',
+    ratePrompt: isRtl ? 'كيف كانت تجربة التوصيل؟' : 'Comment s\'est passée la livraison ?',
+    deliveryComment: isRtl ? 'ملاحظات إضافية (اختياري)' : 'Commentaires additionnels (Optionnel)',
+    submitRating: isRtl ? 'إرسال التقييم' : 'Envoyer l\'évaluation',
+    ratingSuccess: isRtl ? 'تم تسجيل تقييمك بنجاح، شكراً لك!' : 'Votre évaluation a été enregistrée, merci !',
+    yourRating: isRtl ? 'تقييمك للخدمة:' : 'Votre évaluation :'
+  };
+
+  const handleSubmitRating = (orderId: string) => {
+    if (rating === 0) return;
+    setIsSubmittingRating(true);
+    
+    // Simulate delay
+    setTimeout(() => {
+      LocalDatabase.submitOrderDeliveryRating(orderId, rating, comment);
+      setIsSubmittingRating(false);
+      if (onRefresh) onRefresh();
+    }, 1000);
+  };
+
+  const handleSendToCourier = (order: Order) => {
+    const message = language === 'ar'
+      ? `*طلب توصيل من طرف المشتري (may-store)*\n\n` +
+        `📦 *رقم الطلب:* ${order.id}\n` +
+        `👤 *الاسم:* ${order.buyerName}\n` +
+        `📞 *الهاتف:* ${order.buyerPhone}\n` +
+        `🏙️ *المدينة:* ${order.buyerCity}\n` +
+        `📍 *العنوان:* ${order.buyerAddress}\n` +
+        `💰 *المبلغ المطلوب تحصيله:* ${order.total} DH\n\n` +
+        `أنا المشتري وأرغب في حجز خدمة التوصيل لهذا الطلب.`
+      : `*Demande de Livraison par l'Acheteur (may-store)*\n\n` +
+        `📦 *Commande N°:* ${order.id}\n` +
+        `👤 *Client:* ${order.buyerName}\n` +
+        `📞 *Tél:* ${order.buyerPhone}\n` +
+        `🏙️ *Ville:* ${order.buyerCity}\n` +
+        `📍 *Adresse:* ${order.buyerAddress}\n` +
+        `💰 *Montant:* ${order.total} DH\n\n` +
+        `Je suis l'acheteur et je souhaite réserver une livraison pour cette commande.`;
+
+    const encodedMessage = encodeURIComponent(message);
+    window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
   };
 
   // Filter orders
@@ -337,13 +394,25 @@ export default function BuyerOrderHistory({
                       </span>
                     </div>
 
-                    <button
-                      onClick={() => setSelectedOrderId(order.id)}
-                      className="px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-750 text-white font-extrabold rounded-xl text-xs transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <span>{t.viewDetails}</span>
-                      {isRtl ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSendToCourier(order);
+                        }}
+                        className="p-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 rounded-lg transition-colors border border-emerald-100 dark:border-emerald-900/30"
+                        title={language === 'ar' ? 'إرسال لشركة التوصيل' : 'Envoyer au coursier'}
+                      >
+                        <Truck className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => setSelectedOrderId(order.id)}
+                        className="px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-750 text-white font-extrabold rounded-xl text-xs transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <span>{t.viewDetails}</span>
+                        {isRtl ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                      </button>
+                    </div>
                   </div>
 
                 </div>
@@ -616,6 +685,96 @@ export default function BuyerOrderHistory({
                 </div>
               </div>
 
+              {/* Card 3: Delivery Rating (Only if delivered) */}
+              {selectedOrder.status === 'delivered' && (
+                <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-150 dark:border-gray-800 shadow-md p-6 sm:p-8 space-y-6 animate-fade-in" id="delivery-rating-section">
+                  <div>
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                      {t.deliveryRatingTitle}
+                    </h4>
+                    <p className="text-[10px] text-gray-400 mt-0.5">
+                      {t.deliveryRatingSub}
+                    </p>
+                  </div>
+
+                  {selectedOrder.deliveryRating ? (
+                    <div className="p-5 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-100 dark:border-emerald-900/30">
+                      <div className="flex items-center gap-1 mb-2">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star 
+                            key={star} 
+                            className={`h-4 w-4 ${star <= selectedOrder.deliveryRating! ? 'text-amber-500 fill-amber-500' : 'text-gray-200 dark:text-slate-800'}`} 
+                          />
+                        ))}
+                      </div>
+                      <p className="text-xs font-black text-slate-900 dark:text-white">{t.yourRating}</p>
+                      {selectedOrder.deliveryReview && (
+                        <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1 italic">"{selectedOrder.deliveryReview}"</p>
+                      )}
+                      <div className="mt-3 flex items-center gap-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>{t.ratingSuccess}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex flex-col items-center gap-3 p-4 bg-slate-50 dark:bg-slate-850 rounded-2xl border border-slate-100 dark:border-slate-800">
+                        <p className="text-xs font-bold text-slate-700 dark:text-slate-300">{t.ratePrompt}</p>
+                        <div className="flex items-center gap-2">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setRating(star)}
+                              onMouseEnter={() => setHoverRating(star)}
+                              onMouseLeave={() => setHoverRating(0)}
+                              className="focus:outline-none transition-transform hover:scale-110 active:scale-95 cursor-pointer"
+                            >
+                              <Star 
+                                className={`h-8 w-8 ${
+                                  (hoverRating || rating) >= star 
+                                    ? 'text-amber-500 fill-amber-500' 
+                                    : 'text-gray-300 dark:text-slate-700'
+                                }`} 
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider">{t.deliveryComment}</label>
+                        <textarea
+                          value={comment}
+                          onChange={(e) => setComment(e.target.value)}
+                          className="w-full p-3 text-xs rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-morocco-red min-h-[80px]"
+                          placeholder="..."
+                        />
+                      </div>
+
+                      <button
+                        onClick={() => handleSubmitRating(selectedOrder.id)}
+                        disabled={rating === 0 || isSubmittingRating}
+                        className={`w-full py-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+                          rating === 0 
+                            ? 'bg-gray-100 dark:bg-slate-800 text-gray-400 cursor-not-allowed' 
+                            : 'bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-750 text-white shadow-md cursor-pointer'
+                        }`}
+                      >
+                        {isSubmittingRating ? (
+                          <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        ) : (
+                          <>
+                            <Send className="h-3.5 w-3.5" />
+                            <span>{t.submitRating}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Right Column (1/3 width on desktop): Order summary & Store contact details */}
@@ -687,6 +846,14 @@ export default function BuyerOrderHistory({
                     <Phone className="h-4 w-4 text-slate-400 shrink-0" />
                     <span className="font-mono font-bold text-gray-600 dark:text-gray-300">{selectedOrder.buyerPhone}</span>
                   </div>
+
+                  <button
+                    onClick={() => handleSendToCourier(selectedOrder)}
+                    className="w-full mt-2 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-[10px] font-black transition shadow-sm flex items-center justify-center gap-1.5"
+                  >
+                    <Truck className="h-3.5 w-3.5" />
+                    <span>{language === 'ar' ? 'إرسال لشركة التوصيل (WhatsApp)' : 'Envoyer au coursier (WhatsApp)'}</span>
+                  </button>
                 </div>
 
                 <div className="border-t border-gray-100 dark:border-slate-800 pt-4 space-y-2">

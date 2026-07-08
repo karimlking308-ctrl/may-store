@@ -145,6 +145,16 @@ export class LocalDatabase {
     }
   }
 
+  static updateProductPrice(productId: string, price: number, salePrice: number | undefined): void {
+    const list = this.getProducts();
+    const found = list.find(p => p.id === productId);
+    if (found) {
+      found.price = price;
+      found.salePrice = salePrice;
+      this.saveProducts(list);
+    }
+  }
+
   static getOrders(): Order[] {
     return getStored<Order[]>('orders', MOCK_ORDERS);
   }
@@ -169,6 +179,16 @@ export class LocalDatabase {
         timestamp: new Date().toISOString(),
         note
       });
+      this.saveOrders(list);
+    }
+  }
+
+  static submitOrderDeliveryRating(orderId: string, rating: number, review: string): void {
+    const list = this.getOrders();
+    const found = list.find(o => o.id === orderId);
+    if (found) {
+      found.deliveryRating = rating;
+      found.deliveryReview = review;
       this.saveOrders(list);
     }
   }

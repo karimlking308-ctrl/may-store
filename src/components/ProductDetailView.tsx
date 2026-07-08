@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Star, Heart, MessageSquare, Share2, MapPin, Truck, ShieldCheck, Check, ChevronLeft, ChevronRight, ShoppingBag, Send } from 'lucide-react';
+import { Star, Heart, MessageSquare, Share2, MapPin, Truck, ShieldCheck, Check, ChevronLeft, ChevronRight, ShoppingBag, Send, Facebook, Twitter, Link as LinkIcon, BadgeCheck } from 'lucide-react';
 import { TRANSLATIONS } from '../db/translations';
 import { Product, Store, Review } from '../types';
 
@@ -42,6 +42,7 @@ export default function ProductDetailView({
   const [selectedSize, setSelectedSize] = useState(product.sizes[0] || '');
   const [copiedLink, setCopiedLink] = useState(false);
   const [alertAdded, setAlertAdded] = useState(false);
+  const [showShareMenu, setShowShareMenu] = useState(false);
 
   // Interactive Rating States
   const [starHover, setStarHover] = useState<number | null>(null);
@@ -87,8 +88,22 @@ export default function ProductDetailView({
     return reviews.filter(r => r.entityId === product.id && r.entityType === 'product');
   }, [reviews, product]);
 
-  const handleShare = () => {
+  const handleShare = async () => {
     const fakeLink = `${window.location.origin}/product/${product.id}`;
+    
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: product.name,
+          text: product.description.substring(0, 100) + '...',
+          url: fakeLink,
+        });
+        return;
+      } catch (err) {
+        console.error('Error sharing:', err);
+      }
+    }
+    
     navigator.clipboard.writeText(fakeLink);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
@@ -172,12 +187,89 @@ export default function ProductDetailView({
               </span>
               <div className="flex gap-2">
                 <button
-                  onClick={handleShare}
-                  className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-500 transition-all flex items-center gap-1.5 text-xs"
+                  onClick={() => {
+                    const url = encodeURIComponent(`${window.location.origin}/product/${product.id}`);
+                    const text = encodeURIComponent(`${language === 'ar' ? 'اكتشف هذا المنتج الرائع:' : 'Découvrez ce super produit :'} ${product.name}`);
+                    window.open(`https://wa.me/?text=${text}%0A${url}`, '_blank');
+                  }}
+                  className="p-2 rounded-lg border border-[#25D366]/30 bg-[#25D366]/5 hover:bg-[#25D366]/10 text-[#25D366] transition-all flex items-center gap-1.5 text-xs"
+                  title={language === 'ar' ? 'مشاركة عبر واتساب' : 'Partager sur WhatsApp'}
                 >
-                  <Share2 className="h-4 w-4" />
-                  <span>{copiedLink ? t.copied : t.shareProduct}</span>
+                  <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                  </svg>
+                  <span className="hidden sm:inline font-bold">WhatsApp</span>
                 </button>
+                <div className="relative">
+                  <button
+                    onClick={() => {
+                      if (navigator.share) {
+                        handleShare();
+                      } else {
+                        setShowShareMenu(!showShareMenu);
+                      }
+                    }}
+                    className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-500 transition-all flex items-center gap-1.5 text-xs"
+                  >
+                    <Share2 className="h-4 w-4" />
+                    <span>{copiedLink ? t.copied : t.shareProduct}</span>
+                  </button>
+                  
+                  {/* Share Menu Dropdown */}
+                  {showShareMenu && !navigator.share && (
+                    <div className="absolute top-full mt-2 w-48 bg-white dark:bg-slate-800 border border-gray-100 dark:border-gray-700 rounded-xl shadow-lg z-50 overflow-hidden animate-fadeIn" style={isRtl ? { right: 0 } : { left: 0 }}>
+                      <div className="flex flex-col">
+                        <button
+                          onClick={() => {
+                            const url = encodeURIComponent(`${window.location.origin}/product/${product.id}`);
+                            const text = encodeURIComponent(`${language === 'ar' ? 'اكتشف هذا المنتج الرائع:' : 'Découvrez ce super produit :'} ${product.name}`);
+                            window.open(`https://wa.me/?text=${text}%0A${url}`, '_blank');
+                            setShowShareMenu(false);
+                          }}
+                          className="px-4 py-2.5 text-xs flex items-center gap-2 hover:bg-[#25D366]/10 text-slate-700 dark:text-slate-200 text-left transition-colors"
+                        >
+                          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-[#25D366]">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                          </svg>
+                          <span>{language === 'ar' ? 'مشاركة عبر واتساب' : 'Partager sur WhatsApp'}</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            const url = encodeURIComponent(`${window.location.origin}/product/${product.id}`);
+                            window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank');
+                            setShowShareMenu(false);
+                          }}
+                          className="px-4 py-2.5 text-xs flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-slate-700/50 text-slate-700 dark:text-slate-200 text-left transition-colors border-t border-gray-100 dark:border-gray-700"
+                        >
+                          <Facebook className="h-4 w-4 text-[#1877F2]" />
+                          <span>{language === 'ar' ? 'مشاركة عبر فيسبوك' : 'Partager sur Facebook'}</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            const url = encodeURIComponent(`${window.location.origin}/product/${product.id}`);
+                            const text = encodeURIComponent(product.name);
+                            window.open(`https://twitter.com/intent/tweet?url=${url}&text=${text}`, '_blank');
+                            setShowShareMenu(false);
+                          }}
+                          className="px-4 py-2.5 text-xs flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-slate-700/50 text-slate-700 dark:text-slate-200 text-left transition-colors border-t border-gray-100 dark:border-gray-700"
+                        >
+                          <Twitter className="h-4 w-4 text-[#1DA1F2]" />
+                          <span>{language === 'ar' ? 'مشاركة عبر إكس' : 'Partager sur X'}</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            handleShare();
+                            setShowShareMenu(false);
+                          }}
+                          className="px-4 py-2.5 text-xs flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-slate-700/50 text-slate-700 dark:text-slate-200 text-left transition-colors border-t border-gray-100 dark:border-gray-700"
+                        >
+                          <LinkIcon className="h-4 w-4" />
+                          <span>{language === 'ar' ? 'نسخ الرابط' : 'Copier le lien'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <button
                   onClick={() => onToggleWishlist(product.id)}
                   className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all"
@@ -379,9 +471,14 @@ export default function ProductDetailView({
                     className="w-12 h-12 rounded-xl object-cover border border-gray-100 dark:border-gray-800"
                   />
                   <div>
-                    <h5 className="text-sm font-bold text-slate-800 dark:text-white hover:underline cursor-pointer" onClick={() => onSelectStore(store.id)}>
-                      {store.name}
-                    </h5>
+                    <div className="flex items-center gap-1.5">
+                      <h5 className="text-sm font-bold text-slate-800 dark:text-white hover:underline cursor-pointer" onClick={() => onSelectStore(store.id)}>
+                        {store.name}
+                      </h5>
+                      {store.isFeatured && (
+                        <BadgeCheck className="h-4 w-4 text-blue-500" title={language === 'ar' ? 'متجر موثوق' : 'Boutique vérifiée'} />
+                      )}
+                    </div>
                     <p className="text-[10px] text-gray-400 flex items-center gap-0.5 mt-0.5">
                       <MapPin className="h-3 w-3" />
                       {store.city}

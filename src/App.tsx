@@ -393,6 +393,39 @@ export default function App() {
     syncWithDb();
   };
 
+  const handleUpdateProductPrice = (productId: string, newPrice: number, newSalePrice: number | undefined) => {
+    const productsList = LocalDatabase.getProducts();
+    const product = productsList.find(p => p.id === productId);
+    if (!product) return;
+
+    const oldPrice = product.salePrice || product.price;
+    const currentNewPrice = newSalePrice || newPrice;
+    
+    LocalDatabase.updateProductPrice(productId, newPrice, newSalePrice);
+    
+    // Price drop logic
+    if (currentNewPrice < oldPrice) {
+      const users = LocalDatabase.getUsers();
+      users.forEach(user => {
+        if (user.wishlist && user.wishlist.includes(productId)) {
+          const msg = language === 'ar' 
+            ? `MktMorocco SMS:\nمرحباً ${user.name}،\nخبر سار! انخفض سعر المنتج "${product.name}" في قائمة رغباتك من ${oldPrice} درهم إلى ${currentNewPrice} درهم.\nسارع باغتنام الفرصة!`
+            : `MktMorocco SMS:\nBonjour ${user.name},\nBonne nouvelle ! Le prix du produit "${product.name}" dans votre liste de souhaits a baissé de ${oldPrice} DH à ${currentNewPrice} DH.\nProfitez-en vite !`;
+            
+          MockSmsService.sendSms({
+            sender: 'MAROC_MKT',
+            receiverPhone: user.phone || '+212600000000',
+            receiverName: user.name,
+            receiverRole: user.role === 'visitor' ? 'buyer' : user.role,
+            message: msg
+          });
+        }
+      });
+    }
+
+    syncWithDb();
+  };
+
   const handleResolveComplaint = (complaintId: string, reply: string) => {
     LocalDatabase.resolveComplaint(complaintId, reply);
     syncWithDb();
@@ -567,6 +600,7 @@ export default function App() {
             orders={orders}
             onAddProduct={handleAddProduct}
             onUpdateProductStatus={handleUpdateProductStatus}
+            onUpdateProductPrice={handleUpdateProductPrice}
             onUpdateOrderStatus={handleUpdateOrderStatus}
             onUpdateStoreSettings={handleUpdateStoreSettings}
             onWithdrawFunds={handleWithdrawFunds}
@@ -625,6 +659,7 @@ export default function App() {
             language={language}
             orders={orders.filter(o => o.buyerId === currentProfile.id)}
             onOpenChat={handleOpenChat}
+            onRefresh={syncWithDb}
           />
         )}
 

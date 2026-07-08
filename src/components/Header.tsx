@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart, Heart, MessageSquare, Bell, Store, Settings, LogOut, Search, User, Globe, Moon, Sun, ChevronDown, Smartphone, History } from 'lucide-react';
+import { ShoppingCart, Heart, MessageSquare, Bell, Store, Settings, LogOut, Search, User, Globe, Moon, Sun, ChevronDown, Smartphone, History, Package } from 'lucide-react';
 import { TRANSLATIONS } from '../db/translations';
 import { UserProfile, UserRole } from '../types';
 import { LocalDatabase } from '../db/localDb';
@@ -189,6 +189,22 @@ export default function Header({
                 </div>
               )}
             </div>
+
+            {/* Track Order Button */}
+            <button
+              onClick={() => {
+                if (currentUser && currentUser.role !== 'visitor') {
+                  setActiveView('orders');
+                } else {
+                  alert(language === 'ar' ? 'يرجى تسجيل الدخول كـ "مشتري" أولاً لتتبع طلباتك.' : 'Veuillez vous connecter en tant qu\'acheteur pour suivre vos commandes.');
+                }
+              }}
+              className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition-colors hidden sm:block"
+              title={t.trackOrder}
+              id="header-track-order-btn"
+            >
+              <Package className="h-5 w-5" />
+            </button>
 
             {/* Shopping Cart Button */}
             <button

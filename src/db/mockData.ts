@@ -96,6 +96,7 @@ export const MOCK_STORES: Store[] = [
     ratingCount: 24,
     productCount: 4,
     orderCount: 18,
+    isFeatured: true,
     createdAt: '2026-02-15T15:00:00Z'
   },
   {
@@ -308,7 +309,7 @@ export const MOCK_COUPONS: Coupon[] = [
 export const MOCK_ADS: Ad[] = [
   {
     id: 'ad-banner-1',
-    title: 'تخفيضات العيد: تسوق أفخم القفاطين بأسعار رائعة',
+    title: 'مجموعة القفطان المغربي الفاخرة: أناقة تراثية بلمسة عصرية - اكتشفوا التشكيلة الحصرية الجديدة الآن',
     image: 'https://images.unsplash.com/photo-1590736969955-71cb91d3176d?auto=format&fit=crop&w=1200&h=300&q=80',
     link: '/store/caftan-tazi',
     location: 'home_banner',

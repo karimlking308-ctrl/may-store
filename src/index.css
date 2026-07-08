@@ -5,27 +5,27 @@
   --font-sans: "Inter", "Cairo", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
   
-  /* Uniform Elegant Dark-White / Off-White & Cream Palette */
-  --color-slate-50: #f4f3ef;
-  --color-gray-50: #f4f3ef;
-  --color-zinc-50: #f4f3ef;
-  --color-stone-50: #f4f3ef;
+  /* Luxury White Page Background */
+  --color-slate-50: #fcfcfb;
+  --color-gray-50: #fcfcfb;
+  --color-zinc-50: #fcfcfb;
+  --color-stone-50: #fcfcfb;
   
   /* Slightly darker borders/hovers for crisp contrast */
-  --color-slate-100: #eae8df;
-  --color-gray-100: #eae8df;
-  --color-zinc-100: #eae8df;
-  --color-stone-100: #eae8df;
+  --color-slate-100: #f0f0ee;
+  --color-gray-100: #f0f0ee;
+  --color-zinc-100: #f0f0ee;
+  --color-stone-100: #f0f0ee;
   
-  --color-slate-200: #dbd9cd;
-  --color-gray-200: #dbd9cd;
-  --color-zinc-200: #dbd9cd;
-  --color-stone-200: #dbd9cd;
+  --color-slate-200: #e6e6e2;
+  --color-gray-200: #e6e6e2;
+  --color-zinc-200: #e6e6e2;
+  --color-stone-200: #e6e6e2;
 
-  /* Card and inner container backgrounds (light off-white) */
-  --color-white: #faf9f5;
+  /* Card and inner container backgrounds - Vanilla Color */
+  --color-white: #fdf6e9; /* Vanilla shade */
   
-  /* Enforce the off-white unified color system in dark states to guarantee a single uniform design */
+  /* Enforce the unified color system in dark states to guarantee a single uniform design */
   --color-slate-950: #0c0d0b;
   --color-slate-900: #1a1b19;
   --color-slate-850: #222321;

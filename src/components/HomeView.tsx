@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Sparkles, MapPin, SlidersHorizontal, Heart, Star, ShoppingBag, Eye, TrendingUp, Compass, ArrowUpDown, UserPlus, HelpCircle, Truck, ChevronDown, ChevronUp } from 'lucide-react';
+import { MapPin, SlidersHorizontal, Heart, Star, ShoppingBag, Eye, TrendingUp, Compass, ArrowUpDown, UserPlus, HelpCircle, Truck, ChevronDown, ChevronUp } from 'lucide-react';
 import { TRANSLATIONS } from '../db/translations';
 import { Product, Store, Ad, AppSettings } from '../types';
 import { LocalDatabase } from '../db/localDb';
@@ -49,10 +49,6 @@ export default function HomeView({
   // FAQ state
   const [activeFaqId, setActiveFaqId] = useState<number | null>(null);
   const [faqCategory, setFaqCategory] = useState<'all' | 'general' | 'buyer' | 'seller'>('all');
-
-  // Active custom ads for banner
-  const activeAds = useMemo(() => ads.filter(a => a.status === 'active'), [ads]);
-  const [currentAdIndex, setCurrentAdIndex] = useState(0);
 
   // Filtered Products
   const filteredProducts = useMemo(() => {
@@ -117,81 +113,6 @@ export default function HomeView({
   return (
     <div className="space-y-8" id="home-view-wrapper">
       
-      {/* 9 DH Banner Ads Promo */}
-      {activeAds.length > 0 && (
-        <div className="relative rounded-2xl overflow-hidden border border-slate-200/80 bg-white dark:bg-slate-900 shadow-xs" id="ad-banner-slider">
-          <div className="p-6 sm:p-8 flex flex-col md:flex-row items-stretch justify-between gap-6">
-            <div className="space-y-4 flex-1 text-right flex flex-col justify-between">
-              <div className="space-y-3">
-                <span className="inline-flex items-center gap-1 bg-amber-500/10 text-amber-800 dark:text-amber-400 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                  <Sparkles className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                  {language === 'ar' ? 'إعلان مميز (Promo Ad)' : 'Sponsorisé'}
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight">
-                  {activeAds[currentAdIndex].title}
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {language === 'ar' 
-                    ? 'أنشئ متجرك الإلكتروني الاحترافي بـ 9 دراهم مغربية فقط وابدأ البيع اليوم!' 
-                    : 'Créez votre boutique professionnelle pour seulement 9 DH et commencez à vendre dès aujourd\'hui !'}
-                </p>
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <span className="text-[11px] bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg text-slate-700 dark:text-slate-300 font-bold border border-slate-200/40 dark:border-slate-700">
-                    {t.setupFeeNote}
-                  </span>
-                  <span className="text-[11px] bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg text-slate-700 dark:text-slate-300 font-bold border border-slate-200/40 dark:border-slate-700">
-                    {t.commissionNote} {settings.commissionPercent}%
-                  </span>
-                </div>
-              </div>
-              
-              <div className="pt-3">
-                <button
-                  onClick={() => onSelectStore('caftan-tazi')}
-                  className="inline-flex items-center justify-center bg-slate-950 hover:bg-slate-800 text-white text-xs font-black px-6 py-3 rounded-xl transition-all shadow-md cursor-pointer"
-                >
-                  {language === 'ar' ? 'تصفح الآن' : 'Découvrir'}
-                </button>
-              </div>
-            </div>
-            
-            {/* Promo Image (Fully visible and un-obscured) */}
-            <div className="relative w-full md:w-80 h-44 shrink-0 rounded-xl overflow-hidden border border-slate-200/60 dark:border-slate-800 shadow-sm bg-slate-100 dark:bg-slate-800">
-              <img
-                src={activeAds[currentAdIndex].image}
-                alt="Promo Ad"
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Launch Store Promotion Banner CTA */}
-      {onCreateStore && (
-        <div className="bg-[#fcfaf2] dark:bg-slate-900 text-slate-900 dark:text-white rounded-2xl border border-amber-200/60 dark:border-slate-800 p-6 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xs overflow-hidden relative">
-          <div className="absolute -right-20 -top-20 w-44 h-44 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
-          
-          <div className="space-y-1.5 text-right flex-1">
-            <h4 className="text-base sm:text-lg font-black flex items-center gap-2 text-slate-950 dark:text-white">
-              🚀 {language === 'ar' ? 'أطلق متجرك الإلكتروني الاحترافي بـ 9 دراهم فقط!' : 'Lancez votre e-commerce pour 9 DH seulement !'}
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-              {language === 'ar' 
-                ? 'انضم إلى مئات الحرفيين والتجار المغاربة وعرض منتجاتك على ملايين الزبائن بضمان الدفع عند الاستلام وبوابة SMS فورية!'
-                : 'Rejoignez des centaines d\'artisans et commerçants marocains. Vendez à des millions d\'acheteurs !'}
-            </p>
-          </div>
-          <button
-            onClick={onCreateStore}
-            className="shrink-0 bg-slate-950 hover:bg-slate-800 text-white font-black text-xs px-6 py-3.5 rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer"
-          >
-            <span>✨ {language === 'ar' ? 'تأسيس متجر الآن' : 'Créer ma boutique'}</span>
-          </button>
-        </div>
-      )}
-
       {/* How it Works Section */}
       <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs" id="how-it-works-section">
         <div className="flex items-center gap-2.5 text-slate-900 dark:text-white border-b border-slate-50 dark:border-slate-850 pb-4">
@@ -466,7 +387,7 @@ export default function HomeView({
               <p className="text-xs text-slate-400 dark:text-slate-400 font-bold">{t.noProductsFound}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {filteredProducts.map((p) => {
                 const hasSale = p.salePrice && p.salePrice < p.price;
                 const isFavorite = wishlist.includes(p.id);

@@ -33,6 +33,7 @@ export interface Store {
   productCount: number;
   orderCount: number;
   createdAt: string;
+  isFeatured?: boolean;
 }
 
 export interface Product {
@@ -94,6 +95,8 @@ export interface Order {
   paymentMethod: 'COD' | 'card'; // Cash on Delivery (COD) as default Moroccan choice
   createdAt: string;
   trackingHistory: TrackingStep[];
+  deliveryRating?: number; // 1-5
+  deliveryReview?: string;
 }
 
 export interface Message {

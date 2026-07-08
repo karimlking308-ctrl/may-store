@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { DollarSign, ShoppingCart, Package, Users, Plus, Settings, Eye, Edit3, Trash2, Globe, Sparkles, Check, AlertTriangle, Send, X, Percent } from 'lucide-react';
+import { DollarSign, ShoppingCart, Package, Users, Plus, Settings, Eye, Edit3, Trash2, Globe, Sparkles, Check, AlertTriangle, Send, X, Percent, Truck } from 'lucide-react';
 import { TRANSLATIONS } from '../db/translations';
 import { Product, Store, Order, AppSettings } from '../types';
 import { LocalDatabase } from '../db/localDb';
@@ -12,6 +12,7 @@ interface SellerDashboardProps {
   orders: Order[];
   onAddProduct: (newProduct: Product) => void;
   onUpdateProductStatus: (productId: string, status: 'active' | 'rejected') => void;
+  onUpdateProductPrice: (productId: string, price: number, salePrice: number | undefined) => void;
   onUpdateOrderStatus: (orderId: string, status: any, note: string) => void;
   onUpdateStoreSettings: (updatedStore: Store) => void;
   onWithdrawFunds: (amount: number, details: string) => void;
@@ -25,6 +26,7 @@ export default function SellerDashboard({
   orders,
   onAddProduct,
   onUpdateProductStatus,
+  onUpdateProductPrice,
   onUpdateOrderStatus,
   onUpdateStoreSettings,
   onWithdrawFunds,
@@ -72,6 +74,11 @@ export default function SellerDashboard({
   const [newOrderStatus, setNewOrderStatus] = useState<any>('confirmed');
   const [orderStatusNote, setOrderStatusNote] = useState('');
 
+  // Product price update state helper
+  const [selectedProductToEditPrice, setSelectedProductToEditPrice] = useState<Product | null>(null);
+  const [editProductPrice, setEditProductPrice] = useState<number>(0);
+  const [editProductSalePrice, setEditProductSalePrice] = useState<number | undefined>(undefined);
+
   // Store Settings update states
   const [editStoreName, setEditStoreName] = useState(store?.name || '');
   const [editStoreDesc, setEditStoreDesc] = useState(store?.description || '');
@@ -80,6 +87,9 @@ export default function SellerDashboard({
   const [editStoreLogo, setEditStoreLogo] = useState(store?.logo || '');
   const [editStoreCover, setEditStoreCover] = useState(store?.cover || '');
   const [storeSettingsSaved, setStoreSettingsSaved] = useState(false);
+
+  // Toast Notification state for order updates
+  const [orderToastMessage, setOrderToastMessage] = useState('');
 
   // Compute Store Analytics
   const storeProducts = useMemo(() => {
@@ -217,12 +227,56 @@ export default function SellerDashboard({
     }, 4000);
   };
 
+  const handleUpdateProductPriceSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProductToEditPrice) return;
+    
+    onUpdateProductPrice(selectedProductToEditPrice.id, editProductPrice, editProductSalePrice);
+    
+    const msg = language === 'ar' ? `تم تحديث سعر المنتج بنجاح!` : `Le prix du produit a été mis à jour avec succès!`;
+    setOrderToastMessage(msg);
+    setTimeout(() => setOrderToastMessage(''), 4000);
+    
+    setSelectedProductToEditPrice(null);
+  };
+
   const handleUpdateOrderStatusSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrderToEdit || !newOrderStatus) return;
     onUpdateOrderStatus(selectedOrderToEdit.id, newOrderStatus, orderStatusNote || 'تحديث حالة الشحنة من طرف البائع');
+    
+    const msg = language === 'ar' ? `تم تحديث حالة الطلب #${selectedOrderToEdit.id.slice(-4)} بنجاح!` : `Le statut de la commande #${selectedOrderToEdit.id.slice(-4)} a été mis à jour avec succès!`;
+    setOrderToastMessage(msg);
+    setTimeout(() => setOrderToastMessage(''), 4000);
+    
     setSelectedOrderToEdit(null);
     setOrderStatusNote('');
+  };
+
+  const handleSendToCourier = (order: Order) => {
+    const message = language === 'ar'
+      ? `*may-store: طلب توصيل جديد* 🚚\n\n` +
+        `📦 *رقم الطلبية:* ${order.id}\n` +
+        `👤 *المرسل إليه:* ${order.buyerName}\n` +
+        `📞 *رقم الهاتف:* ${order.buyerPhone}\n` +
+        `🏙️ *المدينة:* ${order.buyerCity}\n` +
+        `📍 *العنوان الكامل:* ${order.buyerAddress}\n` +
+        `💰 *المبلغ الصافي للتحصيل:* ${order.total} DH\n\n` +
+        `✅ يرجى معالجة الطلب في أقرب وقت. شكراً.`
+      : `*may-store: Nouvelle expédition* 🚚\n\n` +
+        `📦 *Commande N°:* ${order.id}\n` +
+        `👤 *Destinataire:* ${order.buyerName}\n` +
+        `📞 *Téléphone:* ${order.buyerPhone}\n` +
+        `🏙️ *Ville:* ${order.buyerCity}\n` +
+        `📍 *Adresse:* ${order.buyerAddress}\n` +
+        `💰 *Montant à collecter (COD):* ${order.total} DH\n\n` +
+        `✅ Merci de traiter cet envoi rapidement.`;
+
+    const encodedMessage = encodeURIComponent(message);
+    window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
+    
+    setOrderToastMessage(t.dispatchSuccess || (language === 'ar' ? 'تم فتح WhatsApp لإرسال تفاصيل الشحنة!' : 'WhatsApp ouvert pour l\'expédition !'));
+    setTimeout(() => setOrderToastMessage(''), 4000);
   };
 
   const handleStoreSettingsSubmit = (e: React.FormEvent) => {
@@ -255,6 +309,16 @@ export default function SellerDashboard({
   return (
     <div className="space-y-8 animate-fadeIn" id="seller-dashboard-container">
       
+      {/* Toast Notification */}
+      {orderToastMessage && (
+        <div className="fixed bottom-4 right-4 z-50 animate-fadeInUp">
+          <div className="bg-emerald-500 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+            <Check className="h-5 w-5" />
+            <p className="text-sm font-bold">{orderToastMessage}</p>
+          </div>
+        </div>
+      )}
+
       {/* Dashboard Top banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-850 pb-4">
         <div>
@@ -451,12 +515,24 @@ export default function SellerDashboard({
                           </span>
                         </td>
                         <td className="p-3">
-                          <button
-                            onClick={() => setSelectedOrderToEdit(ord)}
-                            className="text-xs text-morocco-red hover:underline"
-                          >
-                            ✏️ {language === 'ar' ? 'تحديث الحالة' : 'Statut'}
-                          </button>
+                          <div className="flex flex-col gap-2">
+                            <button
+                              onClick={() => setSelectedOrderToEdit(ord)}
+                              className="text-[10px] text-blue-600 hover:text-blue-700 font-bold text-right flex items-center gap-1 justify-end"
+                            >
+                              <Edit3 className="h-3 w-3" />
+                              {language === 'ar' ? 'تحديث الحالة' : 'Statut'}
+                            </button>
+                            <button
+                              onClick={() => handleSendToCourier(ord)}
+                              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg text-[9px] font-black transition shadow-sm w-full sm:w-fit justify-center"
+                            >
+                              <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                              </svg>
+                              <span>{t.sendToCourier}</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -633,9 +709,75 @@ export default function SellerDashboard({
                     )}
                   </div>
                 </div>
+                
+                {/* Actions */}
+                <div>
+                  <button
+                    onClick={() => {
+                      setSelectedProductToEditPrice(p);
+                      setEditProductPrice(p.price);
+                      setEditProductSalePrice(p.salePrice || undefined);
+                    }}
+                    className="p-2 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-600 dark:text-gray-300 rounded-lg transition"
+                    title={language === 'ar' ? 'تعديل السعر' : 'Modifier le prix'}
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
+
+          {/* Product Price Editor Dialog popup */}
+          {selectedProductToEditPrice && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-scaleIn">
+                <div className="p-4 bg-gray-50 dark:bg-slate-800 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                  <h3 className="font-black text-slate-800 dark:text-white text-sm">
+                    {language === 'ar' ? 'تعديل السعر' : 'Modifier le prix'}
+                  </h3>
+                  <button onClick={() => setSelectedProductToEditPrice(null)} className="text-gray-400 hover:text-gray-600">
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                
+                <form onSubmit={handleUpdateProductPriceSubmit} className="p-5 space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
+                      {language === 'ar' ? 'السعر العادي (درهم)' : 'Prix (DH)'}
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      value={editProductPrice}
+                      onChange={(e) => setEditProductPrice(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-slate-800 dark:text-white focus:ring-2 focus:ring-morocco-red"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
+                      {language === 'ar' ? 'سعر التخفيض (اختياري)' : 'Prix promotionnel (Optionnel)'}
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editProductSalePrice || ''}
+                      onChange={(e) => setEditProductSalePrice(e.target.value ? Number(e.target.value) : undefined)}
+                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-slate-800 dark:text-white focus:ring-2 focus:ring-morocco-red"
+                    />
+                  </div>
+                  
+                  <button
+                    type="submit"
+                    className="w-full py-2 bg-morocco-red hover:bg-morocco-red/90 text-white rounded-lg text-xs font-black transition-colors"
+                  >
+                    {language === 'ar' ? 'حفظ التغييرات' : 'Enregistrer'}
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

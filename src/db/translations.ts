@@ -179,6 +179,18 @@ export const TRANSLATIONS = {
     orderDelivered: 'تم الاستلام والدفع بنجاح',
     orderCancelled: 'ملغي',
     orderRefunded: 'مسترجع',
+    sendToCourier: 'إرسال لشركة التوصيل (WhatsApp)',
+    dispatchSuccess: 'تم فتح تطبيق WhatsApp لإرسال تفاصيل الشحنة!',
+    
+    // Delivery Rating UI
+    deliveryRatingTitle: 'تقييم تجربة التوصيل',
+    deliveryRatingSub: 'ساعدنا في تحسين الجودة من خلال تقييم سرعة ودقة الموزع',
+    rateSpeed: 'سرعة التوصيل',
+    rateAccuracy: 'دقة التعامل والتواصل',
+    deliveryComment: 'ملاحظات إضافية حول التوصيل (اختياري)',
+    submitRating: 'إرسال التقييم',
+    ratingSuccess: 'شكراً لك! تم تسجيل تقييمك بنجاح.',
+    alreadyRated: 'تم تقييم هذه الخدمة مسبقاً',
     
     // Coupons UI
     applyCoupon: 'تطبيق الكود',
@@ -386,6 +398,18 @@ export const TRANSLATIONS = {
     orderDelivered: 'Livrée & Payée',
     orderCancelled: 'Annulée',
     orderRefunded: 'Retournée / Remboursée',
+    sendToCourier: 'Envoyer au livreur (WhatsApp)',
+    dispatchSuccess: 'WhatsApp a été ouvert pour envoyer les détails du colis !',
+    
+    // Delivery Rating UI
+    deliveryRatingTitle: 'Évaluation de la livraison',
+    deliveryRatingSub: 'Aidez-nous à améliorer la qualité en évaluant la rapidité et la précision du livreur',
+    rateSpeed: 'Rapidité de livraison',
+    rateAccuracy: 'Précision et communication',
+    deliveryComment: 'Commentaires additionnels (Optionnel)',
+    submitRating: 'Envoyer l\'évaluation',
+    ratingSuccess: 'Merci ! Votre évaluation a été enregistrée.',
+    alreadyRated: 'Service déjà évalué',
     
     // Coupons UI
     applyCoupon: 'Appliquer',
